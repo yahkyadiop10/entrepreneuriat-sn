@@ -3,7 +3,7 @@ name: Mise en ligne (LWS)
 # À chaque fusion dans main : construction, contrôles de production, puis envoi FTPS sur LWS.
 # Les identifiants sont saisis par le propriétaire dans Settings → Secrets and variables → Actions :
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_SERVER_DIR
-#   NEON_DATABASE_URL (formulaires, facultatif tant qu'ils sont fermés)
+#   MYSQL_HOTE, MYSQL_BASE, MYSQL_UTILISATEUR, MYSQL_MOT_DE_PASSE (base MySQL LWS des formulaires)
 # Variable (onglet Variables) : FORMULAIRES = ouvert, une fois la déclaration CDP faite. Voir docs/formulaires.md.
 # Tant que les secrets FTP sont absents, l'envoi est sauté (le reste tourne quand même).
 
@@ -36,7 +36,10 @@ jobs:
       - name: Réglages des formulaires (api/_config.php)
         env:
           PUBLIC_FORMULAIRES: ${{ vars.FORMULAIRES }}
-          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          MYSQL_HOTE: ${{ secrets.MYSQL_HOTE }}
+          MYSQL_BASE: ${{ secrets.MYSQL_BASE }}
+          MYSQL_UTILISATEUR: ${{ secrets.MYSQL_UTILISATEUR }}
+          MYSQL_MOT_DE_PASSE: ${{ secrets.MYSQL_MOT_DE_PASSE }}
           FORMULAIRES_SEL: ${{ secrets.FORMULAIRES_SEL }}
         run: node scripts/config-php.mjs
 

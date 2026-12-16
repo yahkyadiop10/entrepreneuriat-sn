@@ -5,7 +5,7 @@
  * 1. Refuse tout si les formulaires ne sont pas ouverts (déclaration CDP).
  * 2. Filtre les robots (champ piège, délai minimum, limite par adresse IP).
  * 3. Vérifie chaque champ avec les mêmes règles que le navigateur.
- * 4. Enregistre la demande dans Neon (API HTTP SQL) et envoie l'e-mail interne, en français.
+ * 4. Enregistre la demande dans la base MySQL de LWS et envoie l'e-mail interne, en français.
  *
  * Réglages : _config.php, écrit par GitHub Actions au moment de la mise en ligne à partir des secrets
  * (jamais dans le dépôt). Voir docs/formulaires.md.
@@ -189,37 +189,55 @@ if ($type === 'partenariat' && isset($_FILES['document']) && ($_FILES['document'
     $document = ['nom' => mb_substr(basename((string)$f['name']), 0, 120), 'fichier' => $nomStocke, 'chemin' => $dossier . '/' . $nomStocke, 'mime' => $mime ?: 'application/octet-stream'];
 }
 
-/* ---------- Enregistrement dans Neon (API HTTP SQL) ---------- */
+/* ---------- Enregistrement dans la base MySQL de LWS ---------- */
 
-/** Envoie une requête paramétrée à Neon. Renvoie true si elle a réussi. */
-function neon(string $url, string $requete, array $params): bool
+const SCHEMA_DEMANDES = <<<'SQL'
+create table if not exists demandes (
+  id           bigint unsigned not null auto_increment primary key,
+  recu_le      timestamp not null default current_timestamp,
+  formulaire   varchar(20) not null,
+  langue       char(2) not null,
+  nom          varchar(200) not null,
+  email        varchar(254) not null,
+  organisation varchar(200) null,
+  donnees      json not null,
+  document     varchar(120) null,
+  traite       tinyint(1) not null default 0,
+  key demandes_recu_le (recu_le)
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci
+SQL;
+
+/** Connexion PDO à la base MySQL de l'hébergement. Renvoie null si elle n'est pas configurée ou échoue. */
+function base(array $c): ?PDO
 {
-    $p = parse_url($url);
-    if (!$p || empty($p['host'])) return false;
-    // Même adresse que le pilote officiel @neondatabase/serverless : https://api.<reste de l'hôte>/sql
-    $ch = curl_init('https://' . preg_replace('/^[^.]+\./', 'api.', $p['host']) . '/sql');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 10,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Neon-Connection-String: ' . $url],
-        CURLOPT_POSTFIELDS => json_encode(['query' => $requete, 'params' => $params], JSON_UNESCAPED_UNICODE),
-    ]);
-    $corps = curl_exec($ch);
-    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    if ($code !== 200) error_log('[formulaires] Neon ' . $code . ' ' . substr((string)$corps, 0, 300));
-    return $code === 200;
+    if (empty($c['mysql_base']) || empty($c['mysql_utilisateur'])) return null;
+    try {
+        $pdo = new PDO(
+            'mysql:host=' . ($c['mysql_hote'] ?: 'localhost') . ';dbname=' . $c['mysql_base'] . ';charset=utf8mb4',
+            (string)$c['mysql_utilisateur'],
+            (string)($c['mysql_mdp'] ?? ''),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5, PDO::ATTR_EMULATE_PREPARES => false]
+        );
+        // La table est créée au premier envoi : rien à faire à la main (même définition que db/schema.sql).
+        $pdo->exec(SCHEMA_DEMANDES);
+        return $pdo;
+    } catch (Throwable $e) {
+        error_log('[formulaires] MySQL : ' . $e->getMessage());
+        return null;
+    }
 }
 
 $enregistre = false;
-if (!empty($CONFIG['neon'])) {
-    $enregistre = neon(
-        (string)$CONFIG['neon'],
-        'insert into demandes (formulaire, langue, nom, email, organisation, donnees, document) values ($1, $2, $3, $4, $5, $6::jsonb, $7)',
-        [$type, $LANGUE, $donnees['nom'], $donnees['email'], $donnees['organisation'] ?: null,
-            json_encode($donnees, JSON_UNESCAPED_UNICODE), $document['fichier'] ?? null]
-    );
+$pdo = base($CONFIG);
+if ($pdo) {
+    try {
+        $pdo->prepare('insert into demandes (formulaire, langue, nom, email, organisation, donnees, document) values (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$type, $LANGUE, $donnees['nom'], $donnees['email'], $donnees['organisation'] ?: null,
+                json_encode($donnees, JSON_UNESCAPED_UNICODE), $document['fichier'] ?? null]);
+        $enregistre = true;
+    } catch (Throwable $e) {
+        error_log('[formulaires] MySQL : ' . $e->getMessage());
+    }
 }
 
 /* ---------- E-mail interne (toujours en français) ---------- */
