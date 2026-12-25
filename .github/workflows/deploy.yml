@@ -4,6 +4,7 @@ name: Mise en ligne (LWS)
 # Les identifiants sont saisis par le propriétaire dans Settings → Secrets and variables → Actions :
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_SERVER_DIR
 #   MYSQL_HOTE, MYSQL_BASE, MYSQL_UTILISATEUR, MYSQL_MOT_DE_PASSE (base MySQL LWS des formulaires)
+#   GESTION_MOT_DE_PASSE (page de gestion des événements, 12 caractères au minimum). Voir docs/evenements.md.
 # Variable (onglet Variables) : FORMULAIRES = ouvert, une fois la déclaration CDP faite. Voir docs/formulaires.md.
 # Tant que les secrets FTP sont absents, l'envoi est sauté (le reste tourne quand même).
 
@@ -40,6 +41,7 @@ jobs:
           MYSQL_BASE: ${{ secrets.MYSQL_BASE }}
           MYSQL_UTILISATEUR: ${{ secrets.MYSQL_UTILISATEUR }}
           MYSQL_MOT_DE_PASSE: ${{ secrets.MYSQL_MOT_DE_PASSE }}
+          GESTION_MOT_DE_PASSE: ${{ secrets.GESTION_MOT_DE_PASSE }}
           FORMULAIRES_SEL: ${{ secrets.FORMULAIRES_SEL }}
         run: node scripts/config-php.mjs
 
