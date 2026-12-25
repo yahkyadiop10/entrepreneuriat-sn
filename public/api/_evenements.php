@@ -85,29 +85,35 @@ function ev_base(array $c): PDO
     return $pdo;
 }
 
-/** Green Founders Fellowship 2027, d'après la brochure officielle d'Actions House. Inséré une seule fois. */
+/** Green Founders Fellowship 2027, d'après la brochure officielle d'Actions House. */
+function ev_donnees_premier(): array
+{
+    return [
+        'type' => 'programme',
+        'titre_fr' => 'Green Founders Fellowship 2027',
+        'titre_en' => 'Green Founders Fellowship 2027',
+        'texte_fr' => "Vous avez entre 16 et 24 ans et une idée pour le climat ? Ce programme gratuit et en ligne vous aide à en faire une entreprise : 20 sessions en direct, des ateliers pratiques et des mentors, pendant deux mois.",
+        'texte_en' => 'Aged 16 to 24 with an idea for the climate? This free online programme helps you turn it into a business: 20 live sessions, practical workshops and mentors, over two months.',
+        'organisateur' => 'Actions House',
+        'image' => 'green-founders-fellowship-2027.webp', 'image_largeur' => 1200, 'image_hauteur' => 594,
+        'alt_fr' => 'Groupe de participants réunis lors d’une rencontre Actions House',
+        'alt_en' => 'Group of participants at an Actions House gathering',
+        'debut' => '2027-01-15', 'fin' => null, 'limite' => null,
+        'lien' => 'https://actionshouse.org/join', 'bouton' => 'inscrire',
+        'lien_info' => 'https://actionshouse.org/fellowship',
+        'en_cartes' => 1, 'en_popup' => 1, 'phare' => 1, 'actif' => 1, 'formule' => 'gratuit',
+        'visible_du' => null, 'visible_au' => '2027-01-15', 'popup_du' => null, 'popup_au' => null,
+    ];
+}
+
+/** Insère le premier événement, une seule fois : supprimé depuis la page de gestion, il ne revient pas. */
 function ev_premier_evenement(PDO $pdo): void
 {
     $pdo->beginTransaction();
     $r = $pdo->prepare('insert ignore into evenements_reglages (cle, valeur) values (?, ?)');
     $r->execute(['premier_evenement', '1']);
     if ($r->rowCount() === 1) {
-        ev_enregistrer($pdo, [
-            'type' => 'programme',
-            'titre_fr' => 'Green Founders Fellowship 2027',
-            'titre_en' => 'Green Founders Fellowship 2027',
-            'texte_fr' => "Vous avez entre 16 et 24 ans et une idée pour le climat ? Ce programme gratuit et en ligne vous aide à en faire une entreprise : 20 sessions en direct, des ateliers pratiques et des mentors, pendant deux mois.",
-            'texte_en' => 'Aged 16 to 24 with an idea for the climate? This free online programme helps you turn it into a business: 20 live sessions, practical workshops and mentors, over two months.',
-            'organisateur' => 'Actions House',
-            'image' => 'green-founders-fellowship-2027.webp', 'image_largeur' => 1200, 'image_hauteur' => 594,
-            'alt_fr' => 'Groupe de participants réunis lors d’une rencontre Actions House',
-            'alt_en' => 'Group of participants at an Actions House gathering',
-            'debut' => '2027-01-15', 'fin' => null, 'limite' => null,
-            'lien' => 'https://actionshouse.org/join', 'bouton' => 'inscrire',
-            'lien_info' => 'https://actionshouse.org/fellowship',
-            'en_cartes' => 1, 'en_popup' => 1, 'phare' => 1, 'actif' => 1, 'formule' => 'gratuit',
-            'visible_du' => null, 'visible_au' => '2027-01-15', 'popup_du' => null, 'popup_au' => null,
-        ]);
+        ev_enregistrer($pdo, ev_donnees_premier());
     }
     $pdo->commit();
 }
@@ -168,4 +174,14 @@ function ev_tous(PDO $pdo): array
 function ev_popup_actif(PDO $pdo): bool
 {
     return $pdo->query("select valeur from evenements_reglages where cle = 'popup'")->fetchColumn() !== 'non';
+}
+
+/**
+ * Code court d'une panne de base (ex. « 1045 » : identifiants refusés, « 2002 » : serveur injoignable, « config » : réglages absents).
+ * Jamais le message, qui peut contenir l'utilisateur ou l'hôte.
+ */
+function ev_code_panne(Throwable $e): string
+{
+    if (!$e instanceof PDOException) return $e instanceof RuntimeException ? 'config' : 'php';
+    return (string)(int)($e->errorInfo[1] ?? $e->getCode());
 }

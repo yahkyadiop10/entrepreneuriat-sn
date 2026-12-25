@@ -97,7 +97,7 @@ try {
 } catch (Throwable $e) {
     error_log('[gestion] ' . $e->getMessage());
     http_response_code(503);
-    page('Base indisponible', '<p class="note note--erreur">La base de données ne répond pas. Réessayez dans quelques minutes. Si cela continue, vérifiez les secrets MYSQL_ dans GitHub.</p>');
+    page('Base indisponible', '<p class="note note--erreur">La base de données ne répond pas. Réessayez dans quelques minutes. Si cela continue, vérifiez les secrets MYSQL_ dans GitHub. Code : ' . h(ev_code_panne($e)) . '.</p>');
 }
 
 function trouver(PDO $pdo, mixed $id): array

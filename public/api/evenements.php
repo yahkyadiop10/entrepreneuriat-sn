@@ -1,7 +1,8 @@
 <?php
 /**
  * Événements visibles aujourd'hui, pour l'accueil : { cartes: [...], popup: {...} | null }.
- * En cas de panne de la base, la réponse est vide : la section disparaît et le reste de l'accueil fonctionne.
+ * En cas de panne de la base, seul le premier événement (livré avec le site) s'affiche, jusqu'à sa date de fin,
+ * et « panne » donne un code court pour le diagnostic.
  */
 
 declare(strict_types=1);
@@ -57,5 +58,8 @@ try {
 } catch (Throwable $e) {
     error_log('[evenements] ' . $e->getMessage());
     header('Cache-Control: no-store');
+    $secours = ['id' => 1] + ev_donnees_premier();
+    $visible = ev_etat($secours, ev_jour()) === 'en_ligne' ? ev_public($secours, $en) : null;
+    $reponse = ['cartes' => $visible ? [$visible] : [], 'popup' => $visible, 'panne' => ev_code_panne($e)];
 }
 echo json_encode($reponse, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

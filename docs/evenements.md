@@ -29,4 +29,4 @@ Pour changer le mot de passe : modifiez le secret et relancez la mise en ligne. 
 | `src/components/ANePasManquer.astro`, `src/scripts/evenements.ts` | Section et popup de l'accueil |
 | `src/content/evenements.ts` | Textes fixes, français et anglais |
 
-Les tables `evenements` et `evenements_reglages` se créent seules, dans la même base MySQL que les formulaires. Si la base ne répond pas, la section est masquée et le reste du site fonctionne.
+Les tables `evenements` et `evenements_reglages` se créent seules, dans la même base MySQL que les formulaires. Si la base ne répond pas, seul le premier événement (Green Founders Fellowship) s'affiche, jusqu'au 15 janvier 2027. `/api/evenements.php` donne alors un code dans `panne` : `1045` identifiants refusés, `2002` serveur injoignable, `1044` accès à la base refusé, `config` secrets absents.
