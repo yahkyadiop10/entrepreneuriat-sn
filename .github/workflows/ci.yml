@@ -26,5 +26,5 @@ jobs:
         run: npm run build
       - name: Contrôles du site (langues, liens, titres)
         run: npm run verifier
-      - name: Syntaxe PHP (formulaires)
-        run: php -l public/api/envoyer.php
+      - name: Syntaxe PHP (formulaires, événements, gestion)
+        run: find public -name '*.php' -print0 | xargs -0 -n1 php -l

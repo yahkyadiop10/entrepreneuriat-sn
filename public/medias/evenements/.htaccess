@@ -1,0 +1,6 @@
+# Affiches importées depuis la page de gestion : uniquement des images, rien ne s'exécute ici.
+Options -Indexes
+Require all denied
+<FilesMatch "^[a-z0-9-]+\.(webp|jpg|png)$">
+  Require all granted
+</FilesMatch>

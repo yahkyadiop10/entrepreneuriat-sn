@@ -1,0 +1,116 @@
+---
+// Espace « À ne pas manquer » : section de cartes et popup de l'événement phare.
+// src/scripts/evenements.ts les remplit avec /api/evenements.php (événements du jour).
+// En attendant la réponse, la section garde sa place, vide, pour que la page ne saute pas ; sans événement, elle disparaît.
+import Bouton from './Bouton.astro';
+import Icone from './Icone.astro';
+import { EVENEMENTS } from '../content/evenements';
+import type { Lang } from '../i18n/routes';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = EVENEMENTS[lang];
+---
+<section class="bloc evenements" id="evenements" aria-labelledby="evenements-titre" data-textes={JSON.stringify(T)} data-attente>
+  <div class="bloc__in bloc__in--pile">
+    <div class="evenements__tete">
+      <div class="colonne" style="gap:10px">
+        <h2 id="evenements-titre">{T.titre}</h2>
+        <p>{T.intro}</p>
+      </div>
+      <div class="evenements__fleches" hidden>
+        <button type="button" class="fleche-carre" data-sens="-1" aria-label={T.precedent}><Icone nom="ui-fleche" /></button>
+        <button type="button" class="fleche-carre" data-sens="1" aria-label={T.suivant}><Icone nom="ui-fleche" /></button>
+      </div>
+    </div>
+    <ul class="evenements__piste" role="list"></ul>
+  </div>
+  <template id="modele-evenement">
+    <li class="evenement">
+      <img class="evenement__image" alt="" decoding="async" loading="lazy" />
+      <div class="evenement__corps">
+        <p class="evenement__puces"><span data-c="type"></span><span data-c="sponsorise" class="sponsorise">{T.sponsorise}</span></p>
+        <h3 data-c="titre"></h3>
+        <p class="evenement__date" data-c="date"></p>
+        <p class="evenement__limite" data-c="limite"></p>
+        <p class="evenement__texte" data-c="texte"></p>
+        <p class="petit secondaire" data-c="organisateur"></p>
+        <div class="evenement__boutons">
+          <Bouton href="#" externe data-c="lien"><span data-c="bouton"></span></Bouton>
+          <Bouton href="#" externe variante="lien" data-c="lienInfo">{T.savoir}</Bouton>
+        </div>
+      </div>
+    </li>
+  </template>
+</section>
+
+<noscript><style is:inline>#evenements { display: none; }</style></noscript>
+
+<aside class="phare" id="evenement-phare" aria-label={T.popup} hidden>
+  <button type="button" class="phare__fermer" aria-label={T.fermer}><Icone nom="ui-fermer" /></button>
+  <div class="phare__contenu"></div>
+</aside>
+
+<script>
+  import { initEvenements } from '../scripts/evenements';
+  initEvenements();
+</script>
+
+<style>
+  .evenements[data-attente] { min-height: 770px; visibility: hidden; }
+  @media (min-width: 800px) { .evenements[data-attente] { min-height: 650px; } }
+  .evenements__tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .evenements__fleches { display: flex; gap: 8px; }
+  .fleche-carre {
+    width: 48px; height: 48px; display: grid; place-items: center; cursor: pointer;
+    border: 2px solid var(--vert); background: transparent; color: var(--vert);
+  }
+  .fleche-carre:hover { background: var(--vert-clair); }
+  .fleche-carre[data-sens='-1'] :global(svg) { transform: scaleX(-1); }
+  .fleche-carre[disabled] { opacity: 0.35; cursor: default; background: transparent; }
+
+  .evenements__piste {
+    list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; gap: 16px;
+    grid-auto-columns: min(86%, 380px); overflow-x: auto; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--vert) transparent;
+  }
+  .evenement { scroll-snap-align: start; background: var(--surface); border-top: 4px solid var(--vert); display: flex; flex-direction: column; min-width: 0; }
+  .evenement__image { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-appuyee); }
+  .evenement__image.entiere { object-fit: contain; }   /* affiche en hauteur : montrée en entier */
+  .evenement__corps { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow-wrap: anywhere; }
+  .evenement__puces { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: var(--t-petit); font-weight: 700; color: var(--vert); }
+  .sponsorise { background: var(--jaune-clair); color: var(--jaune-fonce); padding: 0 8px; }
+  .evenement__date { font-family: var(--f-titre); font-weight: 700; font-size: 18px; line-height: 1.25; }
+  .evenement__limite { font-weight: 600; font-size: 16px; }
+  .evenement__texte { font-size: 16px; line-height: 1.5; }
+  .evenement__boutons { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+
+  /* Un seul événement : carte large, image à côté du texte sur ordinateur. */
+  .evenements__piste.seul { display: block; overflow: visible; }
+  @media (min-width: 800px) {
+    .seul .evenement { flex-direction: row; }
+    .seul .evenement__image { width: 50%; aspect-ratio: auto; min-height: 340px; }
+    .seul .evenement__corps { padding: 28px; gap: 12px; }
+    .seul .evenement__texte { font-size: var(--t-texte); max-width: 60ch; }
+  }
+
+  /* Popup : panneau non bloquant, au-dessus du bouton WhatsApp sur mobile, à l'opposé sur ordinateur. */
+  .phare {
+    position: fixed; z-index: 25; left: 12px; right: 12px; bottom: 84px; max-height: calc(100dvh - 84px - var(--hauteur-entete) - 12px); overflow-y: auto;
+    background: var(--blanc); border: var(--filet); box-shadow: var(--ombre-whatsapp); animation: phare-entree 0.3s ease-out;
+  }
+  .phare :global(.evenement) { background: none; border: 0; }
+  .phare :global(.evenement__image) { aspect-ratio: 5 / 2; }
+  .phare :global(.evenement__corps) { gap: 8px; padding: 14px 16px 16px; }
+  .phare :global(.evenement__texte) { font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  .phare :global(h3) { font-size: 21px; }
+  .phare__fermer {
+    position: sticky; float: right; top: 8px; z-index: 1; width: 44px; height: 44px; margin: 8px 8px -52px 0; display: grid; place-items: center;
+    background: var(--blanc); color: var(--encre); border: var(--filet); cursor: pointer;
+  }
+  .phare__fermer:hover { background: var(--jaune); }
+  @media (min-width: 640px) { .phare { left: 16px; right: auto; bottom: 16px; width: 400px; max-height: calc(100dvh - var(--hauteur-entete) - 32px); } .phare :global(.evenement__image) { aspect-ratio: 16 / 9; } }
+  @media (max-height: 640px) { .phare :global(.evenement__texte) { -webkit-line-clamp: 2; line-clamp: 2; } .phare :global(.evenement__image) { aspect-ratio: 3 / 1; } }
+  @keyframes phare-entree { from { opacity: 0; transform: translateY(16px); } }
+  @media print { .phare, .evenements { display: none; } }
+</style>

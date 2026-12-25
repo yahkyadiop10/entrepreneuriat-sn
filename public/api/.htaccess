@@ -1,6 +1,6 @@
-# Seul envoyer.php est accessible ; réglages et dépôts restent privés.
+# Seuls envoyer.php et evenements.php sont accessibles ; réglages, fichiers inclus et dépôts restent privés.
 Options -Indexes
-<FilesMatch "^(_config\.php|.*\.json)$">
+<FilesMatch "^(_.*\.php|.*\.json)$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/api/_stock(/|$)

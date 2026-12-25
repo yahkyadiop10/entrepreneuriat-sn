@@ -21,6 +21,7 @@ Dans GitHub : dépôt → **Settings** → **Secrets and variables** → **Actio
 | `FTP_PASSWORD` | mot de passe FTP |
 | `FTP_SERVER_DIR` | `./` : l'accès FTP de LWS s'ouvre déjà dans `htdocs` (avec `/htdocs/`, le site tombe dans `htdocs/htdocs` et la page affiche « Forbidden ») |
 | `MYSQL_HOTE`, `MYSQL_BASE`, `MYSQL_UTILISATEUR`, `MYSQL_MOT_DE_PASSE` | base MySQL de LWS, pour les formulaires (voir `docs/formulaires.md`) |
+| `GESTION_MOT_DE_PASSE` | mot de passe de la page de gestion des événements, 12 caractères au minimum (voir `docs/evenements.md`) |
 
 Les formulaires restent fermés tant que la variable GitHub `FORMULAIRES` ne vaut pas `ouvert` (déclaration CDP d'abord).
 

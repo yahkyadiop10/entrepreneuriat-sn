@@ -3,6 +3,7 @@ import Page from '../layouts/Page.astro';
 import Bouton from '../components/Bouton.astro';
 import Photo from '../components/Photo.astro';
 import Icone from '../components/Icone.astro';
+import ANePasManquer from '../components/ANePasManquer.astro';
 import ACCUEIL from '../content/accueil.js';
 import EXP from '../content/expertises.js';
 import { r, url, type Lang, type FicheId, type RouteId } from '../i18n/routes';
@@ -32,6 +33,8 @@ const fiches: FicheId[] = ['trouver-une-idee', 'fixer-son-prix', 'prise-de-parol
         legende={lang === 'fr' ? 'une femme entrepreneure sénégalaise en tenue traditionnelle, dans son activité, regard confiant' : 'a Senegalese woman entrepreneur in traditional dress, at work, looking confident'} />
     </div>
   </section>
+
+  <ANePasManquer lang={lang} />
 
   <section class="bloc">
     <div class="bloc__in bloc__in--2">
