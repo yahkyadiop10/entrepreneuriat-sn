@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro';
 import Bouton from '../components/Bouton.astro';
+import CarteSenegal from '../components/CarteSenegal.astro';
 import Icone from '../components/Icone.astro';
 import ORG from '../content/organisations.js';
 import EXP from '../content/expertises.js';
@@ -85,6 +86,7 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
         <div class="zones">
           <h3 class="zones__titre"><Icone nom="ui-lieu" taille={22} />{T.zonesTitre}</h3>
           <p>{T.zones}</p>
+          <CarteSenegal lang={lang} />
         </div>
       </div>
     </div>
