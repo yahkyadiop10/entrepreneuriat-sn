@@ -7,21 +7,37 @@ import { COMMUN } from '../i18n/commun';
 import type { Lang } from '../i18n/routes';
 
 interface Props {
-  fichier: string;          // ex. 'accueil-banniere.jpg', à déposer dans public/photos/
+  fichier: string;          // ex. 'accueil-banniere.webp', à déposer dans public/photos/
   alt: string;
   legende: string;          // ce que montrera la photo
   ratio?: '4/3' | '16/9' | '4/5' | '1/1';
   lang: Lang;
   type?: 'photo' | 'illustration';
   initiales?: string;       // affichées au centre du cadre (ex. « ATL »)
+  prioritaire?: boolean;    // image visible dès l'ouverture de la page : chargée tout de suite
+  largeur?: number;         // largeur du fichier en pixels, utile s'il existe une petite version
+  tailles?: string;         // place occupée à l'écran (attribut sizes)
   class?: string;
 }
-const { fichier, alt, legende, ratio = '4/3', lang, type = 'photo', initiales, class: classe } = Astro.props;
-const existe = fs.existsSync(path.join(process.cwd(), 'public', 'photos', fichier));
+const { fichier, alt, legende, ratio = '4/3', lang, type = 'photo', initiales, prioritaire = false, largeur, tailles = '100vw', class: classe } = Astro.props;
+const dossier = path.join(process.cwd(), 'public', 'photos');
+const existe = fs.existsSync(path.join(dossier, fichier));
+// Petite version pour les téléphones, nommée « nom-640.webp » à côté de « nom.webp ».
+const nom = fichier.replace(/\.\w+$/, '');
+const ext = path.extname(fichier);
+const versions = existe && largeur
+  ? fs.readdirSync(dossier).flatMap((f) => {
+      const m = f.startsWith(nom + '-') && f.endsWith(ext) ? f.slice(nom.length + 1, -ext.length) : '';
+      return /^\d+$/.test(m) ? [`/photos/${f} ${m}w`] : [];
+    })
+  : [];
+const srcset = versions.length ? [...versions, `/photos/${fichier} ${largeur}w`].join(', ') : undefined;
 const prefixe = type === 'photo' ? COMMUN[lang].photoAVenir : COMMUN[lang].illustrationAVenir;
 ---
 {existe ? (
-  <img src={`/photos/${fichier}`} alt={alt} class:list={['photo', classe]} style={`aspect-ratio:${ratio}`} loading="lazy" decoding="async" />
+  <img src={`/photos/${fichier}`} alt={alt} class:list={['photo', classe]} style={`aspect-ratio:${ratio}`} 
+    srcset={srcset} sizes={srcset ? tailles : undefined}
+    loading={prioritaire ? 'eager' : 'lazy'} fetchpriority={prioritaire ? 'high' : undefined} decoding="async" />
 ) : (
   <div class:list={['photo', 'photo--attente', classe]} style={`aspect-ratio:${ratio}`} role="img" aria-label={alt}>
     {initiales && <span class="photo__initiales" aria-hidden="true">{initiales}</span>}

@@ -64,7 +64,7 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   <section class="bloc">
     <div class="bloc__in fondateur">
       <div class="colonne">
-        <Photo lang={lang} fichier="fondateur.jpg" ratio="4/5" initiales={T.initiales} class="fondateur__photo"
+        <Photo lang={lang} fichier="fondateur.webp" ratio="4/5" largeur={800} tailles="(min-width: 480px) 420px, 100vw" initiales={T.initiales} class="fondateur__photo"
           alt={T.fondateurNom}
           legende={lang === 'fr' ? 'portrait du fondateur' : 'portrait of the founder'} />
         <h2 class="fondateur__nom">{T.fondateurNom}</h2>

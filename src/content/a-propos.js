@@ -1,5 +1,5 @@
 // 02-CONTENUS : 11-a-propos.md (FR) / 11-about.md (EN, à relire D9).
-// Photo du fondateur et lien LinkedIn à fournir plus tard ; section Références masquée (pas de références autorisées).
+// Lien LinkedIn à fournir plus tard ; section Références masquée (pas de références autorisées).
 export default {
   "fr": {
     "ariane": [
