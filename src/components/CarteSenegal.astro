@@ -1,0 +1,39 @@
+---
+// Carte des 14 régions du Sénégal. Contours : Natural Earth (domaine public).
+// Les régions s'allument l'une après l'autre quand la carte apparaît, puis restent allumées.
+import CARTE from '../content/carte-senegal.json';
+import type { Lang } from '../i18n/routes';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const alt = lang === 'fr'
+  ? `Carte du Sénégal et de ses 14 régions : ${CARTE.regions.map((x) => x.nom).join(', ')}.`
+  : `Map of Senegal and its 14 regions: ${CARTE.regions.map((x) => x.nom).join(', ')}.`;
+---
+<svg class="carte-sn" viewBox={CARTE.vue} role="img" aria-label={alt} data-carte>
+  {CARTE.regions.map((x, i) => <path d={x.d} style={`--i:${i}`} />)}
+  {CARTE.regions.map((x) => <text x={x.x} y={x.y} text-anchor={x.mer ? 'end' : 'middle'}>{x.nom}</text>)}
+</svg>
+
+<style>
+  .carte-sn { display: block; width: 100%; height: auto; }
+  .carte-sn path { fill: var(--vert); stroke: var(--sable); stroke-width: 2; stroke-linejoin: round; }
+  .carte-sn text { font-family: var(--f-titre); font-weight: 700; font-size: 17px; fill: var(--blanc); pointer-events: none; }
+  .carte-sn text[text-anchor='end'] { fill: var(--encre); }
+  @media (prefers-reduced-motion: no-preference) {
+    .carte-sn.attente path { fill: var(--secondaire); }
+    .carte-sn.joue path { animation: region 0.7s calc(var(--i) * 0.28s) both; }
+  }
+  @keyframes region { 0% { fill: var(--secondaire); } 45% { fill: var(--jaune); } 100% { fill: var(--vert); } }
+</style>
+
+<script>
+  for (const c of document.querySelectorAll('[data-carte]')) {
+    c.classList.add('attente');
+    const o = new IntersectionObserver((e) => {
+      if (!e.some((x) => x.isIntersecting)) return;
+      c.classList.replace('attente', 'joue');
+      o.disconnect();
+    }, { threshold: 0.4 });
+    o.observe(c);
+  }
+</script>
