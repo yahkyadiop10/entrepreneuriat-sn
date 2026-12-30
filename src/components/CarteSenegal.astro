@@ -1,6 +1,7 @@
 ---
 // Carte des 14 régions du Sénégal. Contours : Natural Earth (domaine public).
-// Les régions s'allument l'une après l'autre quand la carte apparaît, puis restent allumées.
+// Les régions clignotent l'une après l'autre, en boucle, tant que la carte est à l'écran.
+// Un bouton arrête l'animation ; elle est absente si l'appareil demande moins d'animations.
 import CARTE from '../content/carte-senegal.json';
 import type { Lang } from '../i18n/routes';
 interface Props { lang: Lang }
@@ -9,31 +10,48 @@ const alt = lang === 'fr'
   ? `Carte du Sénégal et de ses 14 régions : ${CARTE.regions.map((x) => x.nom).join(', ')}.`
   : `Map of Senegal and its 14 regions: ${CARTE.regions.map((x) => x.nom).join(', ')}.`;
 ---
-<svg class="carte-sn" viewBox={CARTE.vue} role="img" aria-label={alt} data-carte>
-  {CARTE.regions.map((x, i) => <path d={x.d} style={`--i:${i}`} />)}
-  {CARTE.regions.map((x) => <text x={x.x} y={x.y} text-anchor={x.mer ? 'end' : 'middle'}>{x.nom}</text>)}
-</svg>
+<div class="carte-sn" data-carte style={`--n:${CARTE.regions.length}`}>
+  <svg viewBox={CARTE.vue} role="img" aria-label={alt}>
+    {CARTE.regions.map((x, i) => <path d={x.d} style={`--i:${i}`} />)}
+    {CARTE.regions.map((x, i) => <text x={x.x} y={x.y} style={`--i:${i}`} class={x.mer ? 'mer' : undefined} text-anchor={x.mer ? 'end' : 'middle'}>{x.nom}</text>)}
+  </svg>
+  <button type="button" hidden>{lang === 'fr' ? "Arrêter l'animation" : 'Stop the animation'}</button>
+</div>
 
 <style>
-  .carte-sn { display: block; width: 100%; height: auto; }
-  .carte-sn path { fill: var(--vert); stroke: var(--sable); stroke-width: 2; stroke-linejoin: round; }
-  .carte-sn text { font-family: var(--f-titre); font-weight: 700; font-size: 17px; fill: var(--blanc); pointer-events: none; }
-  .carte-sn text[text-anchor='end'] { fill: var(--encre); }
+  .carte-sn { --tour: calc(var(--n) * 0.55s); position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  path { fill: var(--vert); stroke: var(--sable); stroke-width: 2; stroke-linejoin: round; }
+  text { font-family: var(--f-titre); font-weight: 700; font-size: 17px; fill: var(--blanc); }
+  .mer { fill: var(--encre); }
+  button { margin-top: 8px; padding: 6px 0; min-height: 32px; border: 0; background: none; color: var(--vert); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   @media (prefers-reduced-motion: no-preference) {
-    .carte-sn.attente path { fill: var(--secondaire); }
-    .carte-sn.joue path { animation: region 0.7s calc(var(--i) * 0.28s) both; }
+    path { animation: region var(--tour) calc(var(--i) * 0.55s) infinite; }
+    text:not(.mer) { animation: nom var(--tour) calc(var(--i) * 0.55s) infinite; }
+    .pause path, .pause text { animation-play-state: paused; }
+    .arret path, .arret text { animation: none !important; }
   }
-  @keyframes region { 0% { fill: var(--secondaire); } 45% { fill: var(--jaune); } 100% { fill: var(--vert); } }
+  @media (prefers-reduced-motion: reduce) { button { display: none; } }
+  /* Une région est allumée environ 0,55 s sur un tour de 7,7 s. */
+  @keyframes region {
+    0% { fill: var(--vert); stroke: var(--sable); filter: none; }
+    2%, 6% { fill: var(--jaune); stroke: var(--jaune); filter: drop-shadow(0 0 7px var(--jaune)); }
+    9%, 100% { fill: var(--vert); stroke: var(--sable); filter: none; }
+  }
+  @keyframes nom {
+    0% { fill: var(--blanc); }
+    2%, 6% { fill: var(--encre); }
+    9%, 100% { fill: var(--blanc); }
+  }
 </style>
 
 <script>
-  for (const c of document.querySelectorAll('[data-carte]')) {
-    c.classList.add('attente');
-    const o = new IntersectionObserver((e) => {
-      if (!e.some((x) => x.isIntersecting)) return;
-      c.classList.replace('attente', 'joue');
-      o.disconnect();
-    }, { threshold: 0.4 });
-    o.observe(c);
+  for (const c of document.querySelectorAll<HTMLElement>('[data-carte]')) {
+    const b = c.querySelector('button')!;
+    const [arreter, reprendre] = document.documentElement.lang === 'fr'
+      ? ["Arrêter l'animation", "Relancer l'animation"] : ['Stop the animation', 'Restart the animation'];
+    b.hidden = false;
+    b.addEventListener('click', () => { b.textContent = c.classList.toggle('arret') ? reprendre : arreter; });
+    new IntersectionObserver((e) => c.classList.toggle('pause', !e[e.length - 1].isIntersecting)).observe(c);
   }
 </script>
