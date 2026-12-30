@@ -34,7 +34,7 @@ const icone = { entreprendre: 'parcours-entreprendre', activite: 'parcours-devel
         )}
       </div>
       <aside class="perso">
-        <Photo lang={lang} type="illustration" fichier={`perso-${PERSO[id].toLowerCase()}.jpg`} ratio="4/3" alt="" legende={U.illustration(PERSO[id])} />
+        <Photo lang={lang} type="illustration" fichier={`parcours-${id}.webp`} largeur={1200} tailles="(min-width: 900px) 600px, 92vw" ratio="4/3" alt="" legende={U.illustration(PERSO[id])} />
         <div class="perso__texte">
           <h2>{P.persoTitre}</h2>
           <p><em>{P.perso}</em></p>
